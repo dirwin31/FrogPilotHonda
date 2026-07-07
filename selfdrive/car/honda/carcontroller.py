@@ -6,12 +6,22 @@ from openpilot.common.realtime import DT_CTRL
 from opendbc.can.packer import CANPacker
 from openpilot.selfdrive.car import create_gas_interceptor_command
 from openpilot.selfdrive.car.honda import hondacan
-from openpilot.selfdrive.car.honda.values import CruiseButtons, VISUAL_HUD, HONDA_BOSCH, HONDA_BOSCH_RADARLESS, HONDA_NIDEC_ALT_PCM_ACCEL, CarControllerParams
+from openpilot.selfdrive.car.honda.values import CAR, CruiseButtons, VISUAL_HUD, HONDA_BOSCH, HONDA_BOSCH_RADARLESS, \
+                                                 HONDA_NIDEC_ALT_PCM_ACCEL, CarControllerParams
 from openpilot.selfdrive.car.interfaces import CarControllerBase
 from openpilot.selfdrive.controls.lib.drive_helpers import rate_limit
 
 VisualAlert = car.CarControl.HUDControl.VisualAlert
 LongCtrlState = car.CarControl.Actuators.LongControlState
+
+MVL_BOSTON_BOSCH_GAS_LOOKUP_V = {
+  CAR.HONDA_CIVIC_BOSCH: [0, 750],
+  CAR.HONDA_CIVIC_2022: [0, 750],
+}
+
+
+def get_bosch_gas_lookup_v(fingerprint):
+  return MVL_BOSTON_BOSCH_GAS_LOOKUP_V.get(fingerprint, CarControllerParams.BOSCH_GAS_LOOKUP_V)
 
 
 def compute_gb_honda_bosch(accel, speed):
@@ -221,7 +231,7 @@ class CarController(CarControllerBase):
 
         if self.CP.carFingerprint in HONDA_BOSCH:
           self.accel = clip(accel, self.params.BOSCH_ACCEL_MIN, self.params.BOSCH_ACCEL_MAX)
-          self.gas = interp(accel, self.params.BOSCH_GAS_LOOKUP_BP, self.params.BOSCH_GAS_LOOKUP_V)
+          self.gas = interp(accel, self.params.BOSCH_GAS_LOOKUP_BP, get_bosch_gas_lookup_v(self.CP.carFingerprint))
 
           stopping = actuators.longControlState == LongCtrlState.stopping
           self.stopping_counter = self.stopping_counter + 1 if stopping else 0
